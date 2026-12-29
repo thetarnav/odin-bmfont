@@ -10,7 +10,7 @@ import "core:strings"
 import "core:path/filepath"
 import "core:encoding/json"
 
-SNAPSHOTS_DIR :: "tests/snapshots"
+SNAPSHOTS_DIR :: #directory+"tests/snapshots"
 
 Font_Fixture :: struct {
 	name:      string,
@@ -19,19 +19,19 @@ Font_Fixture :: struct {
 }
 
 FONT_FIXTURES :: []Font_Fixture{
-	{name = "minogram_6x10", path = "fonts/minogram_6x10.xml",  encoding = .XML},
-	{name = "square_6x6",    path = "fonts/square_6x6.xml",     encoding = .XML},
-	{name = "round_6x6",     path = "fonts/round_6x6.xml",      encoding = .XML},
-	{name = "thick_8x8",     path = "fonts/thick_8x8.xml",      encoding = .XML},
-	{name = "WhitePeaberry", path = "fonts/WhitePeaberry.xml",  encoding = .XML},
+	{name = "minogram_6x10", path = #directory+"fonts/minogram_6x10.xml",  encoding = .XML},
+	{name = "square_6x6",    path = #directory+"fonts/square_6x6.xml",     encoding = .XML},
+	{name = "round_6x6",     path = #directory+"fonts/round_6x6.xml",      encoding = .XML},
+	{name = "thick_8x8",     path = #directory+"fonts/thick_8x8.xml",      encoding = .XML},
+	{name = "WhitePeaberry", path = #directory+"fonts/WhitePeaberry.xml",  encoding = .XML},
 }
 
 // WhitePeaberry is shipped in three equivalent wire formats (XML, TXT). The
 // snapshot is taken from the XML version; the variant test below parses the other
 // two and asserts they produce the same `Font`.
 WHITEPEABERRY_VARIANTS :: []Font_Fixture{
-	{name = "xml", path = "fonts/WhitePeaberry.xml", encoding = .XML},
-	{name = "txt", path = "fonts/WhitePeaberry.txt", encoding = .Text},
+	{name = "xml", path = #directory+"fonts/WhitePeaberry.xml", encoding = .XML},
+	{name = "txt", path = #directory+"fonts/WhitePeaberry.txt", encoding = .Text},
 }
 
 // True when `BMFONT_UPDATE_SNAPSHOTS=1` is in the environment — the snapshot files
@@ -75,12 +75,11 @@ run_snapshot :: proc(t: ^testing.T, fix: Font_Fixture) {
 		return
 	}
 
-	snapshot_path, join_err := filepath.join({SNAPSHOTS_DIR, fmt.tprintf("%s.json", fix.name)})
+	snapshot_path, join_err := filepath.join({SNAPSHOTS_DIR, strings.concatenate({fix.name, ".json"}, context.temp_allocator)}, context.temp_allocator)
 	if join_err != nil {
 		testing.expectf(t, false, "filepath.join: %v", join_err)
 		return
 	}
-	defer delete(snapshot_path)
 
 	if should_update_snapshots() {
 		werr := os.write_entire_file(snapshot_path, snapshot)
@@ -207,7 +206,7 @@ test_whitepeaberry_encodings_match :: proc(t: ^testing.T) {
 	// Load all three encodings and verify they produce the same `Font` value.
 	// The XML version is the canonical one — its snapshot is the reference.
 	// All allocations live on the temp allocator and are freed at end of frame.
-	xml_bytes, read_err := os.read_entire_file("fonts/WhitePeaberry.xml", context.temp_allocator)
+	xml_bytes, read_err := os.read_entire_file(#directory+"fonts/WhitePeaberry.xml", context.temp_allocator)
 	if read_err != nil {
 		testing.expectf(t, false, "could not read WhitePeaberry.xml")
 		return
